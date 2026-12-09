@@ -9,3 +9,4 @@
 - [Лабораторная работа № 5. MVVM и StateFlow](0502_lab/README.md)
 - [Лабораторная работа № 6. Локальное хранилище Room](0602_lab/README.md)
 - [Лабораторная работа № 7. Сетевые запросы с Retrofit](0702_lab/README.md)
+- [Лабораторная работа № 8. PWA и Capacitor](0802_lab/README.md)

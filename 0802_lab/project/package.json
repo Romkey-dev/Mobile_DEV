@@ -1,0 +1,26 @@
+{
+  "name": "pwa-todolist",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Лабораторная №8: PWA и гибридный Android-список задач.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "http-server www -a 127.0.0.1 -p 3000 -c-1",
+    "capacitor-build": "npm run build && cap sync android",
+    "capacitor-open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/camera": "8.2.7",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "0.28.2",
+    "http-server": "14.1.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
