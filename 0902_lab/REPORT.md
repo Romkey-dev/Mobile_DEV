@@ -40,4 +40,4 @@
 
 ## Материалы
 
-[Задание](0902_lab.md) · [Исходный код](../0702_lab/project/app/src/main/java/com/example/networktodo) · [Презентация](defense.pptx) · [Сценарий защиты](defense.md)
+[Исходный код](../0702_lab/project/app/src/main/java/com/example/networktodo) · [Презентация](defense.pptx)
