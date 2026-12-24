@@ -8,8 +8,10 @@ import androidx.room.RoomDatabase
 /** База локальных задач со схемой версии 1. */
 @Database(entities = [Task::class, RemoteDeletion::class], version = 1)
 abstract class AppDatabase : RoomDatabase() {
+    /** Предоставляет доступ к запросам для таблицы задач. */
     abstract fun tasks(): TaskDao
 
+    /** Хранит общий экземпляр базы данных. */
     companion object {
         @Volatile private var instance: AppDatabase? = null
 

@@ -41,6 +41,7 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         if (network.value.hasMore) loadPage(reset = false)
     }
 
+    /** Загружает первую страницу при [reset] или продолжает текущую выборку. */
     private fun loadPage(reset: Boolean) {
         if (network.value.loading) return
         mutableNetwork.update { it.copy(loading = true) }
@@ -99,6 +100,7 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
     /** Помечает сообщение об ошибке обработанным. */
     fun dismissError() { mutableError.value = null }
 
+    /** Запускает [operation] и передаёт ошибку записи на экран. */
     private fun write(operation: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -111,6 +113,7 @@ class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
         }
     }
 
+    /** Предоставляет фабрику для создания модели экрана. */
     companion object {
         /** Создаёт ViewModel с [repository]. */
         fun factory(repository: TaskRepository) = viewModelFactory { initializer { TaskViewModel(repository) } }

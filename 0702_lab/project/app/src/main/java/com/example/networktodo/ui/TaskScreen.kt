@@ -15,6 +15,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.networktodo.data.Task
 import com.example.networktodo.data.TaskCategories
 import com.example.networktodo.ui.theme.LabTheme
@@ -68,66 +73,71 @@ fun TaskScreen(
 ) {
     var title by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(TaskCategories.first()) }
-    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val navigation = rememberNavController()
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Задачи: Room и Retrofit") }) },
-        snackbarHost = { SnackbarHost(snackbar) }
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding).imePadding(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item { Column(verticalArrangement = Arrangement.spacedBy(6.dp), content = networkHeader) }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = title, onValueChange = { title = it }, label = { Text("Новая задача") },
-                        singleLine = true, modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        enabled = title.isNotBlank(),
-                        onClick = { onAdd(title, category); title = "" }
-                    ) { Text("Добавить") }
-                }
-            }
-            item { CategoryPicker(category) { category = it } }
-            item {
-                OutlinedTextField(
-                    value = filter.query, onValueChange = onSearch, label = { Text("Поиск по названию") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (listOf(null) + TaskCategories).forEach { value ->
-                        FilterChip(
-                            selected = filter.category == value, onClick = { onCategory(value) },
-                            label = { Text(value ?: "Все") }
+    NavHost(navController = navigation, startDestination = "tasks") {
+        composable("tasks") {
+            Scaffold(
+                topBar = { TopAppBar(title = { Text("Задачи: Room и Retrofit") }) },
+                snackbarHost = { SnackbarHost(snackbar) }
+            ) { padding ->
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(padding).imePadding(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item { Column(verticalArrangement = Arrangement.spacedBy(6.dp), content = networkHeader) }
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = title, onValueChange = { title = it }, label = { Text("Новая задача") },
+                                singleLine = true, modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                enabled = title.isNotBlank(),
+                                onClick = { onAdd(title, category); title = "" }
+                            ) { Text("Добавить") }
+                        }
+                    }
+                    item { CategoryPicker(category) { category = it } }
+                    item {
+                        OutlinedTextField(
+                            value = filter.query, onValueChange = onSearch, label = { Text("Поиск по названию") },
+                            singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
                     }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TaskSort.entries.forEach { sort ->
-                        FilterChip(selected = filter.sort == sort, onClick = { onSort(sort) }, label = { Text(sort.label) })
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (listOf(null) + TaskCategories).forEach { value ->
+                                FilterChip(
+                                    selected = filter.category == value, onClick = { onCategory(value) },
+                                    label = { Text(value ?: "Все") }
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TaskSort.entries.forEach { sort ->
+                                FilterChip(selected = filter.sort == sort, onClick = { onSort(sort) }, label = { Text(sort.label) })
+                            }
+                        }
+                    }
+                    if (tasks.isEmpty()) item {
+                        Text("Задач нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    items(tasks, key = Task::id) { task ->
+                        TaskRow(task, { onToggle(task) }, { onDelete(task) }, { navigation.navigate("edit/${task.id}") { launchSingleTop = true } })
                     }
                 }
             }
-            if (tasks.isEmpty()) item {
-                Text("Задач нет", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(tasks, key = Task::id) { task ->
-                TaskRow(task, { onToggle(task) }, { onDelete(task) }, { editingId = task.id })
-            }
         }
-    }
-    tasks.firstOrNull { it.id == editingId }?.let { task ->
-        EditTaskDialog(task, onDismiss = { editingId = null }) { updatedTitle, updatedCategory ->
-            onEdit(task, updatedTitle, updatedCategory)
-            editingId = null
+        composable("edit/{taskId}", arguments = listOf(navArgument("taskId") { type = NavType.LongType })) { entry ->
+            val task = tasks.firstOrNull { it.id == entry.arguments?.getLong("taskId") }
+            EditTaskScreen(task, onBack = { navigation.popBackStack() }) { title, category ->
+                task?.let { onEdit(it, title, category) }
+                navigation.popBackStack()
+            }
         }
     }
 }
@@ -185,22 +195,36 @@ private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit, onEd
     }
 }
 
-/** Редактирует [task]. Кнопки вызывают [onDismiss] или [onSave]. */
+/** Показывает редактор [task] и передаёт действия в [onBack] и [onSave]. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditTaskDialog(task: Task, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
-    var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
-    var category by rememberSaveable(task.id) { mutableStateOf(task.category) }
-    AlertDialog(
-        onDismissRequest = onDismiss, title = { Text("Редактирование задачи") },
-        text = {
-            Column {
-                OutlinedTextField(title, { title = it }, label = { Text("Название") }, singleLine = true)
+private fun EditTaskScreen(task: Task?, onBack: () -> Unit, onSave: (String, String) -> Unit) {
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Редактирование задачи") },
+            navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } }
+        )
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).imePadding().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (task == null) {
+                Text("Задача недоступна")
+            } else {
+                var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
+                var category by rememberSaveable(task.id) { mutableStateOf(task.category) }
+                OutlinedTextField(
+                    title, { title = it }, label = { Text("Название") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 CategoryPicker(category) { category = it }
+                Button(onClick = { onSave(title, category) }, enabled = title.isNotBlank()) {
+                    Text("Сохранить")
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = { onSave(title, category) }, enabled = title.isNotBlank()) { Text("Сохранить") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
-    )
+        }
+    }
 }
 
 /** Предпросмотр списка с одной локальной задачей. */

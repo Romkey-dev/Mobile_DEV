@@ -14,6 +14,7 @@ import com.example.networktodo.viewmodel.TaskViewModel
 
 /** Подключает экран к Room и сетевому репозиторию. */
 class MainActivity : ComponentActivity() {
+    /** Создаёт зависимости приложения и запускает интерфейс Compose. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

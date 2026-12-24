@@ -65,6 +65,7 @@ class TaskRepository(
         (task.remoteId ?: task.postedId)?.let { api.deleteTask(it).close() }
     }
 
+    /** Повторяет запрос чтения [request] при временных ошибках сети. */
     private suspend fun <T> retryRead(request: suspend () -> T): T {
         repeat(2) { attempt ->
             try {
